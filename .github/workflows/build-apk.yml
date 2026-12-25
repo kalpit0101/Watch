@@ -1,1 +1,47 @@
+name: Build Pulse Watch APK
 
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project
+        run: unzip -o pulse_watch_project.zip -x '.github/*'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Prepare Android project
+        run: |
+          flutter --version
+          flutter create --platforms=android --org com.kalpit --project-name pulse_watch /tmp/pulse_watch
+          cp -r android/app/src/main /tmp/pulse_watch/android/app/src/
+          rm -rf android
+          cp -r /tmp/pulse_watch/android .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pulse-Watch-APK
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          
